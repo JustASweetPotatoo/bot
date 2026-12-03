@@ -3442,16 +3442,17 @@ class VideoWatchParser:
 
 
 def format_error_message_embed(original_url: str) -> str:
-    return Utils.prettify(f'''<!DOCTYPE html>
-<html lang="">
-<head>
-<meta charset="UTF-8" />
-    <meta name="theme-color" content="#2c3048f" />
-    <meta property="og:title" content="Log in or sign up to view"/>
-    <meta property="og:description" content="See posts, photos and more on Facebook."/>
-    <meta http-equiv="refresh" content="0;url={escape(quote(original_url), quote=True)}"/>
-</head>
-</html>''')
+    return Utils.prettify(
+        f'''<!DOCTYPE html>
+        <html lang="">
+            <head>
+            <meta charset="UTF-8" />
+                <meta name="theme-color" content="#2c3048f" />
+                <meta property="og:title" content="Log in or sign up to view"/>
+                <meta property="og:description" content="See posts, photos and more on Facebook."/>
+                <meta http-equiv="refresh" content="0;url={escape(quote(original_url), quote=True)}"/>
+            </head>
+        </html>''')
 
 
 def failed_post_type(path: str, upstream_response: CffiResponse | None, reason: str) -> str:
@@ -3529,10 +3530,14 @@ def format_reel_post_embed(post: ParsedPost) -> str:
             <meta charset="UTF-8"/>
             <meta property="og:title" content="{escape(post.author_name)}"/>
             <meta property="og:description" content="{escape(post.text, quote=True)}"/>
-            <meta property="og:site_name" content="{site_name}"/>
+
             <meta property="og:url" content="{escape(quote(post.url), quote=True)}"/>
             <meta property="og:video:type" content="video/mp4"/>
             <meta property="twitter:player:stream:content_type" content="video/mp4"/>
+
+            <meta property="og:comment-count" content="{escape(post.comments)}">
+            <meta property="og:reaction-count" content="{escape(post.likes)}">
+            <meta property="og:share-count" content="{escape(post.shares)}">
 
             {video_meta_tags}
 
@@ -3547,6 +3552,7 @@ def format_reel_post_embed(post: ParsedPost) -> str:
 def format_full_post_embed(post: ParsedPost) -> str:
     if post.video_links:
         return format_reel_post_embed(post)
+    
     image_links = post.image_links
     image_counter = f'\ncontains 4+ images' if len(image_links) > 4 else ''
     image_links = image_links[:4]
@@ -3565,37 +3571,43 @@ def format_full_post_embed(post: ParsedPost) -> str:
     # TODO: organize and duplicate the neccessary tags
     return Utils.prettify(f'''<!DOCTYPE html>
         <html lang="">
-        <head>
-            <title>{get_credit()}</title>
-            <meta charset="UTF-8"/>
-            <meta property="og:title" content="{escape(post.author_name)}"/>
-            <meta property="og:description" content="{escape(post.text, quote=True)}"/>
-            <meta property="og:site_name" content="{site_name}"/>
-            <meta property="og:url" content="{escape(quote(post.url), quote=True)}"/>
-            {image_meta_tags}
-            <link rel="canonical" href="{escape(quote(post.url), quote=True)}"/>
-            <meta http-equiv="refresh" content="0;url={escape(quote(post.url), quote=True)}"/>
-            <meta name="twitter:card" content="summary_large_image"/>
-            <meta name="theme-color" content="#0866ff"/>
-        </head>
+            <head>
+                <title>{get_credit()}</title>
+                <meta charset="UTF-8"/>
+                <meta property="og:title" content="{escape(post.author_name)}"/>
+                <meta property="og:description" content="{escape(post.text, quote=True)}"/>
+                
+                <meta property="og:comment-count" content="{escape(post.comments)}">
+                <meta property="og:reaction-count" content="{escape(post.likes)}">
+                <meta property="og:share-count" content="{escape(post.shares)}">
+                
+                <meta property="og:site_name" content="{site_name}"/>
+                <meta property="og:url" content="{escape(quote(post.url), quote=True)}"/>
+                {image_meta_tags}
+                <link rel="canonical" href="{escape(quote(post.url), quote=True)}"/>
+                <meta http-equiv="refresh" content="0;url={escape(quote(post.url), quote=True)}"/>
+                <meta name="twitter:card" content="summary_large_image"/>
+                <meta name="theme-color" content="#0866ff"/>
+            </head>
         </html>''')
 
 
 def format_redirect_page(url: str) -> str:
     script_url = json.dumps(url).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
-    return Utils.prettify(f'''<!DOCTYPE HTML>
-<html lang="en-US">
-    <head>
-        <meta charset="UTF-8">
-        <meta http-equiv="refresh" content="0; url={escape(quote(url), quote=True)}">
-        <script type="text/javascript">
-            window.location.href = {script_url}
-        </script>
-        <title>redirecting...</title>
-    </head>
-    <body>
-    </body>
-</html>''')
+    return Utils.prettify(
+        f'''<!DOCTYPE HTML>
+            <html lang="en-US">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta http-equiv="refresh" content="0; url={escape(quote(url), quote=True)}">
+                    <script type="text/javascript">
+                        window.location.href = {script_url}
+                    </script>
+                    <title>redirecting...</title>
+                </head>
+                <body>
+                </body>
+            </html>''')
 
 
 def _invoke_parser(parser, post_path: str, http_response: CffiResponse | None = None):
@@ -4187,12 +4199,6 @@ def index(path: str):
 
     response.headers['Vary'] = 'User-Agent'
     response.headers['Cache-Control'] = 'no-store'
-    # if not crawleruseragents.is_crawler(
-    #     request.headers.get('User-Agent', ''), case_sensitive=False
-    # ):
-    #     response.status = 302
-    #     response.headers['Location'] = f'{WWWFB}/{path}'
-    #     return format_redirect_page(f'{WWWFB}/{path}')
 
     selected_response = None
     try:
