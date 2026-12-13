@@ -1,4 +1,12 @@
-import { Colors, EmbedBuilder, embedLength, Message } from "discord.js";
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  Colors,
+  EmbedBuilder,
+  embedLength,
+  Message,
+} from "discord.js";
 import Handler from "./Handler.js";
 
 import fs from "fs";
@@ -37,6 +45,28 @@ export default class NoichuHandler extends Handler {
 
       if (message.content.startsWith(">")) return;
 
+      if (message.content.startsWith("game-usage") && message.author.id == "866628870123552798") {
+        const mappedUsedWordlist = {};
+
+        let ct = ``;
+
+        this.usedWordlist.map((word) => {
+          if (mappedUsedWordlist[word.split(" ")[0]]) {
+            ct += `+${word}\n`;
+            mappedUsedWordlist[word.split(" ")[0]].push(word);
+          } else {
+            ct += `-\n`;
+            mappedUsedWordlist[word.split(" ")[0]] = [word];
+          }
+        });
+
+        const content = `Remains: ${Object.keys(keyObj).length - this.usedWordlist.length}\nUsed wordlist: ${this.usedWordlist.length} (length)\n${ct}`;
+
+        await message.channel.send({ content: content });
+
+        return;
+      }
+
       let userConfig = this.userConfig.find((config) => config.id === message.author.id);
 
       if (!userConfig) {
@@ -67,11 +97,14 @@ export default class NoichuHandler extends Handler {
         } else {
           const path = this.lastPlayedTimeInfo.lastWord.split(" ");
           const suggestWordlist = Object.keys(dictionary[path[path.length - 1]]).filter(
-            (value) => !this.usedWordlist.find((value1) => value == value1) && value.split(" ").length > 1,
+            (value) =>
+              !this.usedWordlist.find((value1) => value == value1) && value.split(" ").length > 1,
           );
 
           if (suggestWordlist.length == 0) {
-            const embed = new EmbedBuilder().setTitle(`Đã hết gợi ý, làm mới !`).setColor(`#fff700`);
+            const embed = new EmbedBuilder()
+              .setTitle(`Đã hết gợi ý, làm mới !`)
+              .setColor(`#fff700`);
             const replyMessage = await message.reply({ embeds: [embed] });
 
             setTimeout(() => {
@@ -129,7 +162,9 @@ export default class NoichuHandler extends Handler {
 
       if (state && this.lastPlayedTimeInfo.lastWord) {
         const lastWord_lastChar =
-          this.lastPlayedTimeInfo.lastWord.split(" ")[this.lastPlayedTimeInfo.lastWord.split(" ").length - 1];
+          this.lastPlayedTimeInfo.lastWord.split(" ")[
+            this.lastPlayedTimeInfo.lastWord.split(" ").length - 1
+          ];
 
         if (path.at(0) != lastWord_lastChar) {
           replyMessageContent = `Bạn phải bắt đầu bằng từ: ${lastWord_lastChar}`;
@@ -173,12 +208,17 @@ export default class NoichuHandler extends Handler {
         }
 
         const remainList = keyList.filter(
-          (value) => !this.usedWordlist.find((value1) => value == value1) && value.split(" ").length > 1,
+          (value) =>
+            !this.usedWordlist.find((value1) => value == value1) && value.split(" ").length > 1,
         );
 
         if (remainList.length == 0) {
           message.channel.send({
-            embeds: [new EmbedBuilder().setTitle(`Không còn từ khả dụng, làm mới !`).setColor(Colors.Blurple)],
+            embeds: [
+              new EmbedBuilder()
+                .setTitle(`Không còn từ khả dụng, làm mới !`)
+                .setColor(Colors.Blurple),
+            ],
           });
 
           this.lastPlayedTimeInfo.lastWord = undefined;

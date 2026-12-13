@@ -1,14 +1,14 @@
 import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   Collection,
   Colors,
-  ContainerBuilder,
   EmbedBuilder,
   MediaGalleryBuilder,
   MediaGalleryItemBuilder,
   Message,
   MessageFlags,
-  SeparatorBuilder,
-  SeparatorSpacingSize,
   TextChannel,
   TextDisplayBuilder,
   ThreadChannel,
@@ -16,13 +16,9 @@ import {
   WebhookClient,
 } from "discord.js";
 import Handler from "./Handler.js";
-import fs from "fs";
-import { pipeline } from "stream/promises";
-import { basename } from "node:path";
 import { configDotenv } from "dotenv";
 import * as cheerio from "cheerio";
-import { estimateVideoSize, parseFacebookVideoUrl } from "../utils/utils.js";
-import { unlink } from "node:fs/promises";
+import { parseFacebookVideoUrl } from "../utils/utils.js";
 
 configDotenv();
 const PYTHON_API = process.env.PYTHON_API || "http://localhost:9812";
@@ -47,12 +43,19 @@ function parsePost(html) {
 
   const get = (name) => $(`meta[property="${name}"]`).attr("content") ?? null;
 
+  const reactionMetadata = {
+    comments: get("og:comment-count"),
+    reactions: get("og:reaction-count"),
+    shares: get("og:share-count"),
+  };
+
   return {
     reelId: get("og:url")?.match(/reel\/(\d+)/)?.[1] ?? null,
     videoLink: get("og:video:secure_url"),
     imageLink: get("og:image"),
     title: get("og:title"),
     description: get("og:description"),
+    reactionMetadata,
   };
 }
 
@@ -213,13 +216,6 @@ export default class AutoReplyHandler extends Handler {
       const [originalUrl, facebookUrl] = this.lnk(message);
       if (!facebookUrl) return;
 
-      const founderEmbed = {
-        description: `> *BetterLink - Powered by **Potarozz***\n> *Facebed API by **pi.kt***`,
-        color: Colors.Blurple,
-        footer: { text: `UID: ${message.author.id}` },
-        timestamp: new Date(),
-      };
-
       const founderTextBuilder = new TextDisplayBuilder().setContent(
         `> *BetterLink - Powered by **Potarozz***\n` +
           `> *Facebed API by **pi.kt***\n` +
@@ -281,6 +277,31 @@ export default class AutoReplyHandler extends Handler {
           .join("\n"),
       );
 
+      const likeButton = new ButtonBuilder()
+        .setCustomId(`like`)
+        .setStyle(ButtonStyle.Primary)
+        .setDisabled(true)
+        .setEmoji("👍")
+        .setLabel(postData.reactionMetadata.reactions ?? "0");
+
+      const commentButton = new ButtonBuilder()
+        .setCustomId(`comment`)
+        .setStyle(ButtonStyle.Primary)
+        .setDisabled(true)
+        .setEmoji("💬")
+        .setLabel(postData.reactionMetadata.comments ?? "0");
+
+      const shareButton = new ButtonBuilder()
+        .setCustomId(`share`)
+        .setStyle(ButtonStyle.Primary)
+        .setDisabled(true)
+        .setEmoji("🔁")
+        .setLabel(postData.reactionMetadata.shares ?? "0");
+
+      const buttonRow = new ActionRowBuilder();
+
+      buttonRow.addComponents([likeButton, commentButton, shareButton]);
+
       if (postData.videoLink) {
         const parsedVideoData = parseFacebookVideoUrl(postData.videoLink); // Don't delete !
 
@@ -290,7 +311,7 @@ export default class AutoReplyHandler extends Handler {
 
         msg = await webhookClient.send({
           flags: MessageFlags.IsComponentsV2,
-          components: [contentBuilder, gallery, founderTextBuilder],
+          components: [contentBuilder, gallery, buttonRow, founderTextBuilder],
           ...webhookOptions,
         });
 
@@ -304,7 +325,7 @@ export default class AutoReplyHandler extends Handler {
 
         await webhookClient.send({
           flags: MessageFlags.IsComponentsV2,
-          components: [contentBuilder, gallery, founderTextBuilder],
+          components: [contentBuilder, gallery, buttonRow, founderTextBuilder],
           ...webhookOptions,
         });
       }
