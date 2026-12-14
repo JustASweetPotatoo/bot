@@ -483,9 +483,9 @@ export default class PrefixCommandHandler extends Handler {
     const convertedUserMessages3 = [];
 
     allUsers.forEach((userData, index) => {
-      convertedUserMessages.push(`> **#${index + 1}${index < 10 ? "" : " "}** <@${userData.id}>`);
-      convertedUserMessages2.push(`> \`${userData.level}\``);
-      convertedUserMessages3.push(`> \`${userData.xp}\``);
+      convertedUserMessages.push(`**#${index + 1}${index < 10 ? "" : " "}** <@${userData.id}>`);
+      convertedUserMessages2.push(`\`${userData.level}\``);
+      convertedUserMessages3.push(`\`${userData.xp}\``);
     });
 
     const embedBuilder = new EmbedBuilder({

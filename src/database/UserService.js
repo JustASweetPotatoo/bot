@@ -38,10 +38,10 @@ export default class UserService {
           u.*,
           (
             SELECT COUNT(*) + 1
-            FROM users
+            FROM bot.users
             WHERE xp > u.xp
           ) AS \`rank\`
-        FROM users u
+        FROM bot.users u
         WHERE u.id = ?;
         `,
       [id]
