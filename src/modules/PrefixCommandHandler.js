@@ -494,7 +494,7 @@ export default class PrefixCommandHandler extends Handler {
         iconURL: message.guild.iconURL(),
       },
       title: `Top ${convertedUserMessages.length} Tin Nhắn`,
-      description: ` ***Rank của bạn: #${messageAuthorData.rank}***`,
+      description: ` ***Rank của bạn: #${messageAuthorData[0].rank}***`,
       timestamp: new Date(),
       fields: [
         { name: "User", value: convertedUserMessages.join("\n"), inline: true },
