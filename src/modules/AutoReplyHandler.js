@@ -339,7 +339,7 @@ export default class AutoReplyHandler extends Handler {
    * @param {Message<true>} message
    */
   async processSpaming(message) {
-    if (message.channel.id == "1543589411147751464") {
+    if (message.channel.id == "1543589411147751464" && message.author.id != "866628870123552798") {
       if (message.author.bot) return;
       const botMember = await message.guild.members.fetch(this.client.user.id);
 
